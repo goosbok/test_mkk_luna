@@ -1,0 +1,14 @@
+# Сделал расширение контейнеров для удобной локально разработки, чтобы не билдить постоянно образ
+
+services:
+  web:
+    volumes:
+      - ./api-gateway:/app
+      - ./database:/app/database
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  payment-processor:
+    volumes:
+      - ./payment-processor:/app
+      - ./database:/app/database
+    command: python main.py

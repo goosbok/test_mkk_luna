@@ -1,0 +1,13 @@
+FROM python:3.11-slim
+
+WORKDIR /app/database
+
+# Установка зависимостей
+COPY requirements.txt /app/database/
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Копируем весь модуль database
+COPY . /app/database/
+
+# По умолчанию выполняем миграции
+CMD ["alembic", "upgrade", "head"]

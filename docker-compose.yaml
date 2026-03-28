@@ -1,0 +1,61 @@
+services:
+  pg:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: payments_db
+    # тут нужно прокидывать тома, чтобы данные сохранялись, но для теста предлагаю не использовать
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    healthcheck:
+      #сервисы не поднимались нормально, пришлось улучшить хелс чек, чтобы сервисы поднимались после реббита
+      test: ["CMD-SHELL", "rabbitmq-diagnostics check_running && rabbitmq-diagnostics check_local_alarms"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  migrator:
+    build:
+      context: ./database
+      dockerfile: Dockerfile.migrate
+    env_file:
+      - .env
+    volumes:
+      - ./database/alembic/versions:/app/database/alembic/versions
+    depends_on:
+      - pg
+    profiles:
+      - tools
+
+  web:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    restart: on-failure
+    depends_on:
+      pg:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
+  payment-processor:
+    build:
+      context: .
+      dockerfile: payment-processor/Dockerfile
+    env_file:
+      - .env
+    restart: on-failure
+    depends_on:
+      pg:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
+
